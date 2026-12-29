@@ -88,6 +88,14 @@ class Cli(unittest.TestCase):
                 "private-92", self.run_cli(*args, "--show-ids", exit_code=1).stdout
             )
 
+    def test_tiny_risk_is_distinct_from_impossibility(self):
+        from evalintegrity.cli import percentage
+
+        self.assertEqual(percentage(0), "0.000000%")
+        self.assertEqual(percentage(1e-40), "<0.000001%")
+        self.assertEqual(percentage(1 - 1e-11), ">99.999999%")
+        self.assertEqual(percentage(1), "100.000000%")
+
     def test_witness(self):
         p = self.run_cli(
             "risk",

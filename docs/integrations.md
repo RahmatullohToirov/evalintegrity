@@ -1,0 +1,53 @@
+# Using EvalIntegrity with evaluation libraries
+
+## EleutherAI lm-evaluation-harness
+
+Use [`--log_samples` with `--output_path`](https://github.com/EleutherAI/lm-evaluation-harness/blob/main/docs/interface.md) to retain per-document scores. Choose two `samples_*.jsonl` files for the same task, prompt and dataset version. Use a binary metric such as `acc` or `exact_match` and the filter name in the file. This example assumes 717 documents and the `custom-extract` filter.
+
+```sh
+python -m evalintegrity harness baseline.jsonl candidate.jsonl \
+  --metric exact_match --filter custom-extract --expected-rows 717 \
+  --global-batch 64 --json
+```
+
+[Try the command with public samples](../study/mmlu_prox/README.md#verify-against-the-source-logs). The adapter runs entirely locally. Its CLI reports totals and risks without printing IDs, prompts or model outputs.
+
+- The join is by `doc_id` within one task. Keep subjects in separate files. Their local IDs may start at zero again.
+- Each document must appear exactly once for the requested filter on each side. Other filters are ignored for scoring. A document present only under another filter fails validation.
+- Each selected record needs a `metrics` list, the named binary score and three matching 64-character lowercase hex fields (`doc_hash`, `target_hash`, `prompt_hash`). Legitimate prompt changes, including some chat templates, will fail this strict check. The adapter compares the recorded hashes and trusts the exporter.
+- The reference order is the baseline file order, which may differ from the original sampler order. The risk describes hypothetical cyclic prefix padding. It does not establish that the harness used that sampler.
+- Pass `--expected-rows` from a trusted split size. Without it, identical truncation in both files can pass. Even a matching count cannot prove the intended documents were used if both runs share the same substitutions.
+- Exit 0 means the two files could be paired and scored. A nonzero reversal probability is a sensitivity result. Invalid input exits 2. Use `check` with a trusted reference and an actual gather for a CI gate.
+
+Use `pair_harness` with iterators of parsed sample records when you already have the results in memory.
+
+```python
+import json
+from evalintegrity import pair_harness, padding_risk
+
+with open("baseline.jsonl", encoding="utf-8") as first, open(
+    "candidate.jsonl", encoding="utf-8"
+) as second:
+    pairs = pair_harness(
+        map(json.loads, first), map(json.loads, second),
+        metric="exact_match", filter_name="custom-extract", expected_rows=717,
+    )
+risk = padding_risk(pairs, global_batch=64)
+print(risk.reference_totals, risk.padded_totals_in_order)
+```
+
+## scikit-learn
+
+[The example](../examples/sklearn_cv.py) checks out-of-fold accuracy on Iris, Wine and Digits. It fits two decision trees using the same five stratified folds. [`cross_val_predict`](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.cross_val_predict.html) returns predictions in input order. A second pass with [`cross_validate`](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.cross_validate.html) collects estimators and held-out indices in fold order. Stable IDs let `audit` compare the two streams without sorting.
+
+```sh
+# In a Python 3.11 virtual environment, from the repository root
+python -m pip install -r examples/requirements.txt
+python -m examples.sklearn_cv
+```
+
+The clean comparison must pass for each dataset. The example then replaces one observation with a duplicate having the same pair of correctness bits. The row count and both accuracies stay exactly the same. EvalIntegrity must identify the missing and repeated IDs or the script fails. The injected error tests the collection step. The models' relative performance is incidental.
+
+## PyTorch and Hugging Face Accelerate
+
+Keep IDs alongside scores until the last gather. Compare the resulting observations with an unpadded reference before reducing to a scalar. See the [two-worker example](../study/mmlu_prox/replay.py) for the difference between `gather` and `gather_for_metrics` when the last batch has extra positions. The [Accelerate documentation](https://huggingface.co/docs/accelerate/en/package_reference/accelerator#accelerate.Accelerator.gather_for_metrics) describes the intended use of each operation.

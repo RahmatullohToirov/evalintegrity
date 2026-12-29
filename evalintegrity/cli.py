@@ -7,7 +7,7 @@ import sys
 from decimal import Decimal
 from pathlib import Path
 
-from . import __version__, audit, padding_risk
+from . import __version__, audit, padding_risk, pair_harness
 
 
 def object_row(pairs):
@@ -82,6 +82,14 @@ def show_check(report, show_ids):
                 print(attr, json.dumps(values))
 
 
+def percentage(value):
+    if 0 < value < 1e-8:
+        return "<0.000001%"
+    if 1 - 1e-8 < value < 1:
+        return ">99.999999%"
+    return f"{value:.6%}"
+
+
 def show_risk(report):
     print(
         f"{report.tasks} rows + {report.repeats} repeats at global batch {report.global_batch}"
@@ -92,9 +100,9 @@ def show_risk(report):
     p = report.reversal_probability
     print(
         "Strict reversal under uniform ordering:",
-        f"{p:.6%}" if p is not None else "undefined (reference tie)",
+        percentage(p) if p is not None else "undefined (reference tie)",
     )
-    print(f"Tie after padding: {report.tie_probability:.6%}")
+    print("Tie after padding:", percentage(report.tie_probability))
 
 
 def main(argv=None):
@@ -135,9 +143,22 @@ def main(argv=None):
     check.add_argument(
         "--atol", default="0", help="absolute per-score tolerance (default: 0)"
     )
-    risk.add_argument(
-        "--global-batch", type=int, required=True, help="total number of slots per step"
+    harness = sub.add_parser(
+        "harness", help="pair two lm-eval sample logs and calculate padding risk"
     )
+    harness.add_argument("baseline", type=Path, help="baseline samples_*.jsonl")
+    harness.add_argument("candidate", type=Path, help="candidate samples_*.jsonl")
+    harness.add_argument("--metric", required=True, help="binary per-document metric")
+    harness.add_argument("--filter", required=True, help="exact lm-eval filter name")
+    harness.add_argument("--expected-rows", type=int, help="known task size per run")
+    harness.add_argument("--json", action="store_true", help="print a JSON report")
+    for p in (risk, harness):
+        p.add_argument(
+            "--global-batch",
+            type=int,
+            required=True,
+            help="total number of slots per step",
+        )
     args = parser.parse_args(argv)
     if args.command == "demo":
         sample = [
@@ -149,13 +170,13 @@ def main(argv=None):
         print("After removing the two known padding slots:")
         show_check(audit(sample, sample), False)
         return 0
-    common = dict(key=args.id, scores=tuple(args.scores))
     try:
         if args.command == "check":
             report = audit(
                 read(args.reference),
                 read(args.observed),
-                **common,
+                key=args.id,
+                scores=tuple(args.scores),
                 lower_is_better=args.lower_is_better,
                 atol=args.atol,
             )
@@ -166,9 +187,26 @@ def main(argv=None):
             else:
                 show_check(report, args.show_ids)
             return 0 if report.ok else 1
-        report = padding_risk(
-            read(args.reference), **common, global_batch=args.global_batch
-        )
+        if args.command == "harness":
+            if any(
+                p.suffix.lower() != ".jsonl" for p in (args.baseline, args.candidate)
+            ):
+                raise ValueError("expected two lm-eval .jsonl files")
+            rows = pair_harness(
+                read(args.baseline),
+                read(args.candidate),
+                metric=args.metric,
+                filter_name=args.filter,
+                expected_rows=args.expected_rows,
+            )
+            report = padding_risk(rows, global_batch=args.global_batch)
+        else:
+            report = padding_risk(
+                read(args.reference),
+                key=args.id,
+                scores=tuple(args.scores),
+                global_batch=args.global_batch,
+            )
         if args.json:
             print(json.dumps(report.as_dict(), allow_nan=False))
         else:

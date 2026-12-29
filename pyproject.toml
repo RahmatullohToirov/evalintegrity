@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "evalintegrity"
-version = "0.1.0"
+version = "0.2.0"
 description = "Check paired evaluation results for repeated rows, missing examples and ranking reversals."
 authors = [{name = "Rahmatulloh Toirov"}]
 requires-python = ">=3.10"

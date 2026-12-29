@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="310" viewBox="0 0 960 310" role="img" aria-labelledby="title desc">
+<title id="title">Who leads after padding?</title>
+<desc id="desc">Outcomes over all uniform orderings for 717 Biology items. The unpadded scores are 453 for Olmo and 452 for Llama.</desc>
+<defs><pattern id="stripe" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M-1 1L1 -1M0 6L6 0M5 7L7 5" stroke="#171717" stroke-width="2"/></pattern></defs>
+<rect width="960" height="310" fill="white"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#171717">
+<text x="32" y="40" font-weight="bold" font-size="26">Who leads after padding?</text>
+<text x="928" y="39" text-anchor="end" font-size="17">MMLU-ProX   /   Biology   /   717 questions</text>
+<path d="M32 58H928" stroke="#171717"/>
+<g font-size="16"><text x="32" y="92">Repeats</text><text x="140" y="92">Share of uniform orderings</text>
+<text x="688" y="92" text-anchor="end">Olmo</text><text x="792" y="92" text-anchor="end">Tie</text>
+<text x="926" y="92" text-anchor="end">Llama</text></g>
+<text x="32" y="131" font-size="19">3</text>
+<rect x="140.0000" y="110" width="322.2893" height="28" fill="#171717" stroke="#171717"/>
+<text x="688" y="131" font-size="19" text-anchor="end">74.95%</text>
+<rect x="462.2893" y="110" width="92.4100" height="28" fill="white" stroke="#171717"/>
+<text x="792" y="131" font-size="19" text-anchor="end">21.49%</text>
+<rect x="554.6993" y="110" width="15.3007" height="28" fill="url(#stripe)" stroke="#171717"/>
+<text x="926" y="131" font-size="19" text-anchor="end">3.56%</text>
+<text x="32" y="181" font-size="19">19</text>
+<rect x="140.0000" y="160" width="257.4288" height="28" fill="#171717" stroke="#171717"/>
+<text x="688" y="181" font-size="19" text-anchor="end">59.87%</text>
+<rect x="397.4288" y="160" width="71.7254" height="28" fill="white" stroke="#171717"/>
+<text x="792" y="181" font-size="19" text-anchor="end">16.68%</text>
+<rect x="469.1542" y="160" width="100.8458" height="28" fill="url(#stripe)" stroke="#171717"/>
+<text x="926" y="181" font-size="19" text-anchor="end">23.45%</text>
+<text x="32" y="231" font-size="19">51</text>
+<rect x="140.0000" y="210" width="243.6086" height="28" fill="#171717" stroke="#171717"/>
+<text x="688" y="231" font-size="19" text-anchor="end">56.65%</text>
+<rect x="383.6086" y="210" width="47.7622" height="28" fill="white" stroke="#171717"/>
+<text x="792" y="231" font-size="19" text-anchor="end">11.11%</text>
+<rect x="431.3708" y="210" width="138.6292" height="28" fill="url(#stripe)" stroke="#171717"/>
+<text x="926" y="231" font-size="19" text-anchor="end">32.24%</text>
+<path d="M32 260H928" stroke="#171717"/>
+<text x="32" y="291" font-size="17">Without padding, Olmo leads 453 to 452. In file order, 51 repeated rows produce a tie.</text>
+</g></svg>

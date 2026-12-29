@@ -8,7 +8,10 @@ To propose a change, add a failing test and a short explanation of the evaluatio
 python -S -m unittest discover -v
 python -S -m study.reproduce
 python -S -m study.figure
+python -S -m study.mmlu_prox
 ```
+
+For changes to the lm-eval adapter, test with invented records before running the [optional source check](study/mmlu_prox/README.md#verify-against-the-source-logs). Keep full logs out of pull requests. For cross-validation changes, run the [scikit-learn example](docs/integrations.md#scikit-learn).
 
 The core library uses only the standard library. The optional [distributed replay](study/README.md#reproduce) uses PyTorch and Accelerate. If changing the counting rule, compare against direct enumeration on small samples. Include ties and cases where the batch exceeds the dataset. If an output changes, explain the difference before regenerating any study tables.
 

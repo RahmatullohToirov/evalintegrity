@@ -1,7 +1,7 @@
 # EvalIntegrity
 
 [![Tests](https://github.com/RahmatullohToirov/evalintegrity/actions/workflows/checks.yml/badge.svg)](https://github.com/RahmatullohToirov/evalintegrity/actions/workflows/checks.yml)
-[Study](study/README.md) · [Example data](examples) · [Python API](#use-it-in-python) · [Contributing](CONTRIBUTING.md)
+[Integrations](docs/integrations.md) · [MMLU-ProX](study/mmlu_prox/README.md) · [Agent study](study/README.md) · [Python API](#use-it-in-python) · [Contributing](CONTRIBUTING.md)
 
 **Would the same model win if each test case counted exactly once?**
 
@@ -20,6 +20,25 @@ python -m evalintegrity demo
 The demo starts with six tasks. Baseline wins 4 to 3. Filling eight slots repeats two tasks that only Candidate solved. Candidate now leads 5 to 4. Removing those two known padding slots restores the original result.
 
 To install the command in a virtual environment, run `python -m pip install .` from the checkout. You can also install the wheel from [GitHub Releases](https://github.com/RahmatullohToirov/evalintegrity/releases).
+
+## Check an existing evaluation
+
+| What you have | Where to start |
+|---|---|
+| Two lm-eval sample logs | [Pair matching documents and measure padding risk](docs/integrations.md#eleutherai-lm-evaluation-harness) |
+| Cross-validation predictions | [Check scikit-learn folds for missing or repeated examples](docs/integrations.md#scikit-learn) |
+| Distributed scores | [Compare raw and corrected gathers on two CPU workers](study/mmlu_prox/README.md#two-cpu-workers) |
+| CSV, TSV or JSONL exports | [Fail a CI job if the gathered rows differ](#check-your-results) |
+
+## Can padding the last batch change the result?
+
+On the English Biology split of MMLU-ProX, Olmo led Llama **453 to 452**. In a controlled two-worker replay, counting 51 repeated rows turned that lead into a **486 to 486 tie**. Removing the padding restored the original scores.
+
+![On 717 Biology questions, uniform ordering with 51 repeated rows gives Olmo a 56.65 percent chance to lead, a tie in 11.11 percent and Llama a lead in 32.24 percent.](study/mmlu_prox/biology.svg)
+
+I verified **23,518 extracted answers** against their targets across all 14 subjects. Both overall scores matched the [runs published by gililior](https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/tree/7ed529332cc75dfa3700ee35cbfb802d54f779a3). The overall winner stayed the same at all five tested batch sizes. The chart shows hypothetical uniform shuffles of the close Biology comparison. In the 42 file-order replays I observed one tie and no reversals.
+
+[Reproduce the results](study/mmlu_prox/README.md) · [Check the source logs](study/mmlu_prox/README.md#verify-against-the-source-logs) · [Inspect all 75 settings](study/mmlu_prox/sensitivity.csv)
 
 ## A replay with real agent scores
 
@@ -102,8 +121,9 @@ assert risk.tie_probability == 1 / 3
 python -S -m unittest discover -v
 python -S -m study.reproduce
 python -S -m study.figure
+python -S -m study.mmlu_prox
 ```
 
 [Two-process replay](study/README.md#reproduce) · [Test coverage and contribution guide](CONTRIBUTING.md) · [Citation](CITATION.cff)
 
-MIT licensed. The derived study data retain the [Sierra Research](study/SOURCE-LICENSE.txt) and [Gatecheck](study/GATECHECK-LICENSE.txt) notices. Future work includes unequal token weights and samplers that repeat different rows on each worker.
+The code is MIT licensed. The [MMLU-ProX score pairs and analysis](study/mmlu_prox/README.md#attribution) use CC BY 4.0. The agent study data retain the [Sierra Research](study/SOURCE-LICENSE.txt) and [Gatecheck](study/GATECHECK-LICENSE.txt) notices. Future work includes unequal token weights and samplers that repeat different rows on each worker.
