@@ -7,8 +7,8 @@ authors:
     given-names: Rahmatulloh
 repository-code: "https://github.com/RahmatullohToirov/evalintegrity"
 license: MIT
-version: 0.2.1
-date-released: "2026-12-29"
+version: 0.2.2
+date-released: "2026-12-30"
 references:
   - type: software
     title: Gatecheck

@@ -12,14 +12,20 @@ Runs locally with Python 3.10+ and no runtime dependencies.
 ## Try it in 30 seconds
 
 ```sh
-git clone https://github.com/RahmatullohToirov/evalintegrity.git
-cd evalintegrity
+python -m pip install evalintegrity-audit
 python -m evalintegrity demo
 ```
 
 The demo starts with six tasks. Baseline wins 4 to 3. Filling eight slots repeats two tasks that only Candidate solved. Candidate now leads 5 to 4. Removing those two known padding slots restores the original result.
 
-To install the command in a virtual environment, run `python -m pip install .` from the checkout. You can also install the wheel from [GitHub Releases](https://github.com/RahmatullohToirov/evalintegrity/releases).
+Install [`evalintegrity-audit` from PyPI](https://pypi.org/project/evalintegrity-audit/) in a fresh virtual environment. The command and Python module are both named `evalintegrity`. For an offline install, download the wheel from [GitHub Releases](https://github.com/RahmatullohToirov/evalintegrity/releases).
+
+To run the studies and examples below, clone the repository and work from its root.
+
+```sh
+git clone https://github.com/RahmatullohToirov/evalintegrity.git
+cd evalintegrity
+```
 
 ## Check an existing evaluation
 

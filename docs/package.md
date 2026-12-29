@@ -3,9 +3,11 @@
 Check whether every intended observation contributed exactly once to a comparison of two models. EvalIntegrity runs offline on Python 3.10 or newer and has no third-party runtime dependencies.
 
 ```sh
-python -m pip install evalintegrity
+python -m pip install evalintegrity-audit
 python -m evalintegrity demo
 ```
+
+The distribution name is `evalintegrity-audit`. Use `evalintegrity` for the command and Python import.
 
 The demo deliberately counts two tasks twice and then removes the extra slots. The first audit fails, the second passes, and the winner changes.
 
