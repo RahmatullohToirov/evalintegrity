@@ -5,4 +5,4 @@ from .harness import pair_harness
 from .risk import PaddingRisk, padding_risk
 
 __all__ = ["AuditReport", "PaddingRisk", "audit", "padding_risk", "pair_harness"]
-__version__ = "0.2.0"
+__version__ = "0.2.1"

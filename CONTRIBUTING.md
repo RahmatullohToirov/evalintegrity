@@ -23,3 +23,5 @@ The core library uses only the standard library. The optional [distributed repla
 4. The study reconstructs the comparison grid from a pinned input and checks its own derived CSV files and figure.
 
 The tests compare the counting rule with direct enumeration on small panels and an independent dynamic program on each of the eight full panels. CLI tests run the package in a separate interpreter without site packages.
+
+[Release instructions](docs/releasing.md) cover the source archive, wheel and PyPI verification.
