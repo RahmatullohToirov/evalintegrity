@@ -31,6 +31,8 @@ cd evalintegrity
 
 | What you have | Where to start |
 |---|---|
+| Hugging Face Trainer logs | [Compare validation loss with the per-token reference on two Transformers versions](docs/trainer.md) |
+| Agent reliability tables | [See an audit of 7,296 rewards across two Gatecheck exports](docs/integrations.md#agent-reliability-exports) |
 | Batch losses, fold means or subject totals | [Verify the reported average against scored item counts](docs/reductions.md) |
 | Two lm-eval sample logs | [Pair matching documents and measure padding risk](docs/integrations.md#eleutherai-lm-evaluation-harness) |
 | Cross-validation predictions | [Check scikit-learn folds for missing or repeated examples](docs/integrations.md#scikit-learn) |

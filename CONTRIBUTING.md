@@ -13,6 +13,8 @@ python -S -m study.mmlu_prox
 
 For changes to the lm-eval adapter, test with invented records before running the [optional source check](study/mmlu_prox/README.md#verify-against-the-source-logs). Keep full logs out of pull requests. For cross-validation changes, run the [scikit-learn example](docs/integrations.md#scikit-learn).
 
+For changes to the Trainer hooks, run the [two-version token loss example](docs/trainer.md#reproduce-in-a-clean-environment). Keep model initialization and inputs local. A change in upstream averaging should be investigated before updating expected rankings.
+
 The core library uses only the standard library. The optional [distributed replay](study/README.md#reproduce) uses PyTorch and Accelerate. If changing the counting rule, compare against direct enumeration on small samples. Include ties and cases where the batch exceeds the dataset. If an output changes, explain the difference before regenerating any study tables.
 
 ## Data flow

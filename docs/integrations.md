@@ -1,5 +1,13 @@
 # Using EvalIntegrity with evaluation libraries
 
+## Hugging Face Trainer
+
+[Run the token loss example](trainer.md) to compare a model's reported loss with a metric that preserves the number of valid targets. Two fixed classifiers switch places when the batch size changes. A separate check uses tiny DistilBERT models with a fixed mask, including one sequence with no scored targets.
+
+## Agent reliability exports
+
+[Gatecheck's export audit](https://github.com/RahmatullohToirov/gatecheck-agent-reliability/blob/307ddd67d0cde950712edf611e42fe7da571941b/checks/audit_reliability.py) runs the published EvalIntegrity wheel in a separate CI job. It reads 7,296 recorded rewards from two JSONL files, pairs policies by task and attempt, and checks two tabular exports. It also enumerates trial subsets to verify all 128 reported success estimates. [Run the audit](https://github.com/RahmatullohToirov/gatecheck-agent-reliability/blob/307ddd67d0cde950712edf611e42fe7da571941b/RELIABILITY.md#audit-the-exported-rewards-and-curves) or inspect the [six negative controls](https://github.com/RahmatullohToirov/gatecheck-agent-reliability/blob/307ddd67d0cde950712edf611e42fe7da571941b/checks/test_exports.py). I maintain both projects. The checks use a separate implementation on the same recorded outcomes.
+
 ## Batch losses and grouped scores
 
 Use [the reduction guide](reductions.md) to compare reported losses to full-batch PyTorch cross-entropy, or check a pooled accuracy from per-subject counts. This tests the averaging step separately from the identity of each example.
