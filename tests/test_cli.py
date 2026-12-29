@@ -114,3 +114,64 @@ class Cli(unittest.TestCase):
         self.assertEqual(data["reversals"], "64995944684204937")
         self.assertEqual(data["padded_totals_in_order"], [71, 74])
         self.assertAlmostEqual(data["reversal_probability"], 0.2079008792)
+
+    def test_reduce_from_means(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "means.jsonl"
+            path.write_text(
+                '{"id": "private", "count": 1, "baseline": 0, "candidate": 3}\n'
+                '{"id": "second", "count": 9, "baseline": 2, "candidate": 1}\n',
+                encoding="utf-8",
+            )
+            args = ("reduce", path, "--lower-is-better", "--reported")
+            p = self.run_cli(*args, "1", "2", exit_code=1)
+            self.assertIn("Ranking reversed", p.stdout)
+            self.assertIn("equal-group average", p.stdout)
+            self.assertNotIn("private", p.stdout)
+            p = self.run_cli(*args, "1.8", "1.2", "--json")
+            data = json.loads(p.stdout)
+            self.assertTrue(data["ok"])
+            self.assertEqual(data["pooled"]["winner"], "candidate")
+            self.assertNotIn("private", p.stdout)
+            p = self.run_cli(*args, "1.8", "1.2", "--expected-count", "12", exit_code=1)
+            self.assertIn("Expected total count 12", p.stdout)
+
+    def test_reduce_from_sums(self):
+        args = (
+            "reduce",
+            "study/mmlu_prox/subjects.csv",
+            "--sums",
+            "--scores",
+            "olmo",
+            "llama",
+            "--id",
+            "subject",
+            "--count",
+            "questions",
+            "--atol",
+            "1e-12",
+            "--json",
+            "--reported",
+        )
+        pooled = self.run_cli(*args, "0.368908920827", "0.428182668594")
+        self.assertEqual(json.loads(pooled.stdout)["total_count"], 11759)
+        other = self.run_cli(*args, "0.371154297677", "0.441498729651", exit_code=1)
+        report = json.loads(other.stdout)
+        self.assertTrue(report["matches_unweighted"])
+        self.assertFalse(report["matches_pooled"])
+        self.assertFalse(report["reversed"])
+
+    def test_reduce_input_errors(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "groups.csv"
+            for body in (
+                "private,0,0,0",
+                "private,1,0,0\nprivate,2,1,0",
+                "private,2,NaN,1",
+            ):
+                path.write_text(
+                    "id,count,baseline,candidate\n" + body, encoding="utf-8"
+                )
+                p = self.run_cli("reduce", path, "--reported", "1", "0", exit_code=2)
+                self.assertNotIn("private", p.stderr)
+                self.assertFalse(p.stdout)

@@ -1,10 +1,13 @@
+import csv
 import unittest
 from collections import Counter
+from itertools import combinations
 from math import comb
 
 from evalintegrity import audit, padding_risk
 from study.mmlu_prox import ROOT, SUBJECTS
 from study.mmlu_prox.analysis import output, panels
+from study.mmlu_prox.reductions import outputs
 from study.mmlu_prox.source import locate
 
 
@@ -60,4 +63,40 @@ class MMLUProX(unittest.TestCase):
         self.assertEqual(
             {line[66:] for line in entries},
             {locate(i, s) for i in (0, 1) for s in (None, *SUBJECTS)},
+        )
+
+    def test_every_subject_pair_by_integer_cross_products(self):
+        data = panels()
+        for name, contents in outputs().items():
+            self.assertEqual(contents, (ROOT / name).read_bytes())
+        with (ROOT / "reductions.csv").open(encoding="utf-8") as f:
+            records = list(csv.DictReader(f))
+        self.assertEqual(len(records), 92)
+        self.assertEqual(records[-1]["questions"], "11759")
+        self.assertEqual(records[-1]["pooled_winner"], "llama")
+        self.assertEqual(records[-1]["equal_winner"], "llama")
+
+        def leader(delta):
+            return "olmo" if delta > 0 else "llama" if delta < 0 else "tie"
+
+        flips = []
+        for (first, second), row in zip(
+            combinations(SUBJECTS, 2), records[:-1], strict=True
+        ):
+            self.assertEqual(row["subjects"], first + "+" + second)
+            a, b = data[first], data[second]
+            x, y = (
+                sum(r["baseline"] - r["candidate"] for r in subset) for subset in (a, b)
+            )
+            # The denominators n+m and 2*n*m are both positive.
+            pooled = x + y
+            equal = x * len(b) + y * len(a)
+            self.assertEqual(row["pooled_winner"], leader(pooled))
+            self.assertEqual(row["equal_winner"], leader(equal))
+            self.assertEqual(int(row["reversed"]), int(pooled * equal < 0))
+            if pooled * equal < 0:
+                flips.append(row["subjects"])
+        self.assertEqual(
+            flips,
+            ["business+math", "health+math", "math+philosophy", "math+psychology"],
         )

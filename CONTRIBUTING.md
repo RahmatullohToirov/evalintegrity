@@ -20,7 +20,8 @@ The core library uses only the standard library. The optional [distributed repla
 1. The CLI parses each input into rows. The API also accepts mappings directly.
 2. The audit indexes one reference pair per observation and scans the observed rows once. It retains counts by ID and a set of changed IDs. Time and memory scale with row count and distinct ID count respectively for fixed precision scores.
 3. The risk calculation groups per-row binary differences by sign. It counts repeated subsets using exact integer arithmetic. Work is quadratic in the smaller of the partial prefix and complement lengths, plus one pass over the rows.
-4. The study reconstructs the comparison grid from a pinned input and checks its own derived CSV files and figure.
+4. The reduction check uses exact ratios for pooled and equal-group means. Test against expanding small groups into individual items. For the optional PyTorch check, run `python -m examples.token_loss` with the replay dependencies.
+5. The study reconstructs the comparison grid from a pinned input and checks its own derived CSV files and figure.
 
 The tests compare the counting rule with direct enumeration on small panels and an independent dynamic program on each of the eight full panels. CLI tests run the package in a separate interpreter without site packages.
 

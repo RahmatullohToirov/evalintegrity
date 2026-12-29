@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "evalintegrity-audit"
-version = "0.2.2"
-description = "Check paired evaluation results for repeated rows, missing examples and ranking reversals."
+version = "0.3.0"
+description = "Audit paired model evaluations for missing or repeated examples, incorrect averages and ranking reversals."
 authors = [{name = "Rahmatulloh Toirov"}]
 requires-python = ">=3.10"
 readme = "docs/package.md"

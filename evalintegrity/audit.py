@@ -27,7 +27,8 @@ def number(value: Any) -> Fraction:
     return Fraction(x)
 
 
-def observations(rows: Iterable[Row], key: str, scores: tuple[str, str]):
+def scored_rows(rows: Iterable[Row], key: str, scores: tuple[str, str]):
+    """Validate shared fields while retaining any extra columns for the caller."""
     if not key or len(scores) != 2 or not all(scores) or len({key, *scores}) != 3:
         raise ValueError("choose one ID and two distinct score columns")
     for i, row in enumerate(rows, 1):
@@ -40,7 +41,12 @@ def observations(rows: Iterable[Row], key: str, scores: tuple[str, str]):
             a, b = (number(row[s]) for s in scores)
         except ValueError as exc:
             raise ValueError(f"row {i}: {exc}") from None
-        yield str(raw), (a, b)
+        yield row, str(raw), (a, b)
+
+
+def observations(rows: Iterable[Row], key: str, scores: tuple[str, str]):
+    for _, label, pair in scored_rows(rows, key, scores):
+        yield label, pair
 
 
 def unique(rows, key, scores):
@@ -63,12 +69,18 @@ class Summary:
     winner: str | None
 
 
+def winner(pair, scores, lower):
+    a, b = pair
+    return None if a == b else scores[int((b > a) != lower)]
+
+
 def summarize(count, totals, scores, lower):
     if not count:
         return Summary(0, None, None)
     a, b = totals
-    winner = None if a == b else scores[int((b > a) != lower)]
-    return Summary(count, (float(a / count), float(b / count)), winner)
+    return Summary(
+        count, (float(a / count), float(b / count)), winner(totals, scores, lower)
+    )
 
 
 @dataclass(frozen=True)

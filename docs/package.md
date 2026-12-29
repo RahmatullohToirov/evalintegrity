@@ -35,6 +35,24 @@ assert report.repeated_ids == ("b",)
 assert report.observed.winner is None  # the repeated case creates a tie
 ```
 
+## Check a logged loss
+
+One batch has a single scored token. Another has nine. Giving each batch one vote can change the winner. The `reduce` command and `audit_reduction` API check a pooled mean against the scores you logged.
+
+```python
+from evalintegrity import audit_reduction
+
+groups = [
+    {"id": "short", "count": 1, "baseline": 0, "candidate": 3},
+    {"id": "long", "count": 9, "baseline": 2, "candidate": 1},
+]
+result = audit_reduction(groups, reported=(1, 2), lower_is_better=True)
+assert result.pooled.means == (1.8, 1.2)
+assert result.reversed and result.matches_unweighted
+```
+
+Both scores must share the same count of valid items in each group. Use `--sums` for additive totals and `--atol` for rounded logs. [See the CLI, a PyTorch example and limitations](https://github.com/RahmatullohToirov/evalintegrity/blob/main/docs/reductions.md).
+
 ## Measure sensitivity to padding
 
 For paired binary scores, `risk` counts how often a uniformly shuffled prefix would reverse the winner if repeated entries were included in the final batch. `harness` also accepts two lm-evaluation-harness logs for the same task and checks their document, prompt and target hashes.

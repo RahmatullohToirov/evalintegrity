@@ -1,5 +1,9 @@
 # Using EvalIntegrity with evaluation libraries
 
+## Batch losses and grouped scores
+
+Use [the reduction guide](reductions.md) to compare reported losses to full-batch PyTorch cross-entropy, or check a pooled accuracy from per-subject counts. This tests the averaging step separately from the identity of each example.
+
 ## EleutherAI lm-evaluation-harness
 
 Use [`--log_samples` with `--output_path`](https://github.com/EleutherAI/lm-evaluation-harness/blob/main/docs/interface.md) to retain per-document scores. Choose two `samples_*.jsonl` files for the same task, prompt and dataset version. Use a binary metric such as `acc` or `exact_match` and the filter name in the file. This example assumes 717 documents and the `custom-extract` filter.

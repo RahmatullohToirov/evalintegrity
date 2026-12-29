@@ -1,11 +1,11 @@
 # EvalIntegrity
 
 [![Tests](https://github.com/RahmatullohToirov/evalintegrity/actions/workflows/checks.yml/badge.svg)](https://github.com/RahmatullohToirov/evalintegrity/actions/workflows/checks.yml)
-[Integrations](docs/integrations.md) · [MMLU-ProX](study/mmlu_prox/README.md) · [Agent study](study/README.md) · [Python API](#use-it-in-python) · [Contributing](CONTRIBUTING.md)
+[PyPI](https://pypi.org/project/evalintegrity-audit/) · [Integrations](docs/integrations.md) · [MMLU-ProX](study/mmlu_prox/README.md) · [Agent study](study/README.md) · [Python API](#use-it-in-python) · [Contributing](CONTRIBUTING.md)
 
 **Would the same model win if each test case counted exactly once?**
 
-EvalIntegrity compares paired scores before and after a distributed evaluation. It flags repeated, missing, unexpected and changed rows, checks whether the winner changed and returns a failure code for CI. For binary scores it can also calculate the exact chance that padding would reverse a ranking under a uniform shuffle.
+EvalIntegrity compares paired scores before and after a distributed evaluation. It flags repeated, missing, unexpected and changed rows, checks whether the winner changed and returns a failure code for CI. It also checks whether reported averages give each scored item the intended weight. For binary scores it can calculate the exact chance that padding would reverse a ranking under a uniform shuffle.
 
 Runs locally with Python 3.10+ and no runtime dependencies.
 
@@ -31,10 +31,25 @@ cd evalintegrity
 
 | What you have | Where to start |
 |---|---|
+| Batch losses, fold means or subject totals | [Verify the reported average against scored item counts](docs/reductions.md) |
 | Two lm-eval sample logs | [Pair matching documents and measure padding risk](docs/integrations.md#eleutherai-lm-evaluation-harness) |
 | Cross-validation predictions | [Check scikit-learn folds for missing or repeated examples](docs/integrations.md#scikit-learn) |
 | Distributed scores | [Compare raw and corrected gathers on two CPU workers](study/mmlu_prox/README.md#two-cpu-workers) |
 | CSV, TSV or JSONL exports | [Fail a CI job if the gathered rows differ](#check-your-results) |
+
+## What happens when every subject gets one vote?
+
+On the Business and Math questions from MMLU-ProX, Olmo answered **942 of 2,140** correctly and Llama answered **930**. Give each subject equal weight and Llama leads **44.15% to 42.56%**. Math has 1,351 questions and Business has 789.
+
+I checked [all 91 pairs of English subjects](study/mmlu_prox/reductions.csv). Four pairs changed winners under the two rules. Across all 14 subjects, Llama led either way. Both rules can be valid. The new `reduce` command checks a report intended to count each item equally.
+
+```sh
+# Ten scored tokens split across two batches. The first command intentionally exits 1.
+python -m evalintegrity reduce examples/batches.csv --reported 1 2 --lower-is-better
+python -m evalintegrity reduce examples/batches.csv --reported 1.8 1.2 --lower-is-better --expected-count 10
+```
+
+[See all four comparisons](study/mmlu_prox/README.md#does-each-subject-get-one-vote) · [Audit a loss in Python](docs/reductions.md#use-the-python-api) · [Reproduce 1,800 PyTorch checks](docs/reductions.md#token-losses-in-pytorch)
 
 ## Can padding the last batch change the result?
 
@@ -88,7 +103,7 @@ python -m evalintegrity check reference.jsonl gathered.jsonl --id trial_id --sco
 | Exit | Meaning |
 |---:|---|
 | 0 | Check passed, risk calculation completed, or demo finished |
-| 1 | The observed rows or the winner differ from the reference |
+| 1 | Row mismatch, incorrect pooled scores, wrong expected count or changed winner |
 | 2 | Invalid input, option or file |
 
 CSV, TSV and JSON Lines files can be mixed. Every ID must be a nonempty string or integer. Integer 7 and string `"7"` match. Reference IDs must be unique. Observations can arrive in any order. Empty observed results fail. Numeric score differences use absolute tolerance, zero by default. Changing the winner or turning a tie into a win still fails within tolerance. Extra fields are ignored.
@@ -118,6 +133,7 @@ assert risk.tie_probability == 1 / 3
 ## What this checks
 
 - **Row integrity.** The comparison assumes equally weighted paired means. A reference with a different model seed or different inputs can produce legitimate changes. Inspect the rows before assigning a cause. EvalIntegrity never silently removes duplicates.
+- **Aggregation.** `reduce` checks a pooled average from group counts and means or sums. Both models must share a denominator. A total count cannot establish row integrity.
 - **Padding sensitivity.** Risk uses paired binary scores and cycles through the start of a uniformly shuffled list to fill the last global batch. Global batch size is the total across workers. The exact calculation supports up to 512 rows in the smaller of the partial prefix and its complement. See the [counting rule](study/README.md#how-often-could-this-happen).
 - **Scope.** These checks do not establish the quality of the labels, identify the cause of a changed prediction or recompute nonlinear metrics such as AUROC. A raw gather can be appropriate when the caller accounts for padding. See [Accelerate’s metric gathering](https://huggingface.co/docs/accelerate/en/package_reference/accelerator#accelerate.Accelerator.gather_for_metrics) and the [TorchMetrics discussion of distributed sampling](https://lightning.ai/docs/torchmetrics/stable/user-guide/overview).
 
@@ -132,4 +148,4 @@ python -S -m study.mmlu_prox
 
 [Two-process replay](study/README.md#reproduce) · [Test coverage and contribution guide](CONTRIBUTING.md) · [Citation](CITATION.cff)
 
-The code is MIT licensed. The [MMLU-ProX score pairs and analysis](study/mmlu_prox/README.md#attribution) use CC BY 4.0. The agent study data retain the [Sierra Research](study/SOURCE-LICENSE.txt) and [Gatecheck](study/GATECHECK-LICENSE.txt) notices. Future work includes unequal token weights and samplers that repeat different rows on each worker.
+The code is MIT licensed. The [MMLU-ProX score pairs and analysis](study/mmlu_prox/README.md#attribution) use CC BY 4.0. The agent study data retain the [Sierra Research](study/SOURCE-LICENSE.txt) and [Gatecheck](study/GATECHECK-LICENSE.txt) notices. Future work includes class-weighted losses and samplers that repeat different rows on each worker.

@@ -24,6 +24,36 @@ python -S -m evalintegrity risk study/mmlu_prox/paired.csv --global-batch 64
 
 The first command verifies [75 settings](sensitivity.csv) and the figure below against the frozen [score pairs](paired.csv). The last command checks the pooled comparison. Each ID combines the subject with its local `doc_id`. The baseline column is Olmo and the candidate column is Llama. The order within each subject matches the source file.
 
+## Does each subject get one vote?
+
+All 11,759 questions are present exactly once in the source table. I grouped them into the [14 subject totals](subjects.csv) and compared two ways of computing accuracy.
+
+- **Equal questions** gives each item one vote. Sum the correct answers and divide by the total question count.
+- **Equal subjects** gives each subject one vote. Average the per-subject accuracies.
+
+Llama led on all 14 subjects combined under either rule. Pooled accuracies were 36.89% for Olmo and 42.82% for Llama. The equal-subject averages were 37.12% and 44.15%. These are different evaluation goals. The original runs report the pooled accuracies.
+
+I checked all 91 unordered pairs of subjects with the same predictions. These are the four pairs that changed winners. The scores in each column are **Olmo / Llama**.
+
+| Subjects | Questions | Equal questions | Equal subjects |
+|---|---:|---:|---:|
+| Business + Math | 2,140 | **44.02%** / 43.46% | 42.56% / **44.15%** |
+| Health + Math | 2,038 | **45.24%** / 44.06% | 43.85% / **45.29%** |
+| Math + Philosophy | 1,850 | **44.38%** / 41.84% | 41.19% / **42.11%** |
+| Math + Psychology | 2,149 | **49.56%** / 48.12% | 50.06% / **50.40%** |
+
+For example, Olmo led by 89 correct answers in Math and trailed by 77 in Business. Its pooled lead was 12 questions. Dividing each margin by the corresponding subject size gives +6.59 and −9.76 percentage points. Their average favors Llama by 1.59 points.
+
+The pairs overlap and all four include Math. The fraction 4/91 describes this grid only. This analysis uses no padding or resampling. The [generator](reductions.py) derives [all 92 rows](reductions.csv), including the full panel. An [independent test](../../tests/test_mmlu_prox.py) checks each pair's winners using integer cross-products on the individual predictions.
+
+```sh
+# Check the pooled scores logged to 12 decimal places.
+python -m evalintegrity reduce study/mmlu_prox/subjects.csv --sums --count questions --id subject --scores olmo llama --expected-count 11759 --reported 0.368908920827 0.428182668594 --atol 1e-12
+
+# The equal-subject scores fail a pooled check even though the winner agrees.
+python -m evalintegrity reduce study/mmlu_prox/subjects.csv --sums --count questions --id subject --scores olmo llama --reported 0.371154297677 0.441498729651 --atol 1e-12
+```
+
 ## Where the tie comes from
 
 Eleven batches of 64 cover 704 questions. The last batch has 13 new items and 51 extra positions. Of the first 51 questions, both models solved 27, Olmo alone solved six and Llama alone solved seven. Adding the prefix a second time gives Olmo 33 extra successes and Llama 34.
@@ -69,4 +99,4 @@ The [replay](replay.py) uses the source order, with no shuffle, for 14 subjects 
 
 ## Attribution
 
-The derived scores, table and chart use [MMLU-ProX Multilingual Model Predictions by gililior](https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/tree/7ed529332cc75dfa3700ee35cbfb802d54f779a3), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit also goes to the [MMLU-ProX benchmark authors](https://huggingface.co/datasets/li-lab/MMLU-ProX). I selected two English runs, removed all prompts and answers, paired the binary scores and calculated padding effects. The derived data and figure retain CC BY 4.0. The repository's MIT license covers the code.
+The derived scores, table and chart use [MMLU-ProX Multilingual Model Predictions by gililior](https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/tree/7ed529332cc75dfa3700ee35cbfb802d54f779a3), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit also goes to the [MMLU-ProX benchmark authors](https://huggingface.co/datasets/li-lab/MMLU-ProX). I selected two English runs, removed all prompts and answers, paired the binary scores and calculated padding and aggregation effects. The derived data and figure retain CC BY 4.0. The repository's MIT license covers the code.

@@ -4,10 +4,10 @@ import argparse
 import csv
 import json
 import sys
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from . import __version__, audit, padding_risk, pair_harness
+from . import __version__, audit, audit_reduction, padding_risk, pair_harness
 
 
 def object_row(pairs):
@@ -26,7 +26,7 @@ def read(path):
                         yield json.loads(
                             line, parse_float=Decimal, object_pairs_hook=object_row
                         )
-                    except ValueError:
+                    except (ValueError, InvalidOperation):
                         raise ValueError(
                             f"{path.name} line {i}: invalid JSON or duplicate field"
                         ) from None
@@ -82,6 +82,35 @@ def show_check(report, show_ids):
                 print(attr, json.dumps(values))
 
 
+def show_reduction(report):
+    print("PASS" if report.ok else "FAIL", " / ".join(report.scores))
+    print(
+        f"{report.groups} groups ({report.empty_groups} empty), total count {report.total_count}"
+    )
+    if (
+        report.expected_count is not None
+        and report.total_count != report.expected_count
+    ):
+        print(f"Expected total count {report.expected_count}.")
+    for label, estimate in (
+        ("Pooled", report.pooled),
+        ("Equal groups", report.unweighted),
+        ("Reported", report.reported),
+    ):
+        a, b = estimate.means
+        print(f"{label:12} {a:.10g} / {b:.10g}   winner {estimate.winner or 'tie'}")
+    if report.reversed:
+        print("Ranking reversed.")
+    elif report.pooled.winner != report.reported.winner:
+        print("Tie status changed.")
+    if not report.matches_pooled:
+        print("Reported scores differ from the pooled result.")
+        a, b = report.absolute_errors
+        print(f"Absolute errors {a:.6g} / {b:.6g} at tolerance {report.atol:.6g}.")
+        if report.matches_unweighted:
+            print("Reported scores match the equal-group average.")
+
+
 def percentage(value):
     if 0 < value < 1e-8:
         return "<0.000001%"
@@ -116,10 +145,16 @@ def main(argv=None):
     check = sub.add_parser(
         "check", help="audit a gathered result and fail CI on mismatch"
     )
+    reduce = sub.add_parser(
+        "reduce",
+        help="check two reported means against group scores and counts",
+        description="Check pooled means. Each input row needs a unique group ID, "
+        "a count shared by both scores, and two group means or sums.",
+    )
     risk = sub.add_parser(
         "risk", help="count possible reversals for paired binary scores"
     )
-    for p in (check, risk):
+    for p in (check, risk, reduce):
         p.add_argument("reference", type=Path)
         p.add_argument(
             "--id", default="id", help="unique observation key (default: id)"
@@ -137,11 +172,28 @@ def main(argv=None):
     check.add_argument(
         "--show-ids", action="store_true", help="include affected IDs in output"
     )
-    check.add_argument(
-        "--lower-is-better", action="store_true", help="prefer smaller mean scores"
+    for p in (check, reduce):
+        p.add_argument(
+            "--lower-is-better", action="store_true", help="prefer smaller mean scores"
+        )
+        p.add_argument(
+            "--atol", default="0", help="absolute per-score tolerance (default: 0)"
+        )
+    reduce.add_argument(
+        "--count", default="count", help="group size column (default: count)"
     )
-    check.add_argument(
-        "--atol", default="0", help="absolute per-score tolerance (default: 0)"
+    reduce.add_argument(
+        "--sums", action="store_true", help="read group sums instead of means"
+    )
+    reduce.add_argument(
+        "--reported",
+        nargs=2,
+        required=True,
+        metavar=("FIRST", "SECOND"),
+        help="reported overall means in the same order as --scores",
+    )
+    reduce.add_argument(
+        "--expected-count", type=int, help="fail if the counts do not sum to this total"
     )
     harness = sub.add_parser(
         "harness", help="pair two lm-eval sample logs and calculate padding risk"
@@ -171,6 +223,23 @@ def main(argv=None):
         show_check(audit(sample, sample), False)
         return 0
     try:
+        if args.command == "reduce":
+            report = audit_reduction(
+                read(args.reference),
+                key=args.id,
+                scores=tuple(args.scores),
+                count=args.count,
+                sums=args.sums,
+                reported=tuple(args.reported),
+                expected_count=args.expected_count,
+                lower_is_better=args.lower_is_better,
+                atol=args.atol,
+            )
+            if args.json:
+                print(json.dumps(report.as_dict(), allow_nan=False))
+            else:
+                show_reduction(report)
+            return 0 if report.ok else 1
         if args.command == "check":
             report = audit(
                 read(args.reference),
