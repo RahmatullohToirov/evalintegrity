@@ -1,0 +1,9 @@
+id,baseline,candidate
+a,0,1
+b,0,1
+c,1,0
+d,1,0
+e,1,0
+f,1,1
+a,0,1
+b,0,1

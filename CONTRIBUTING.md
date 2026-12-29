@@ -1,0 +1,22 @@
+# Contributing to EvalIntegrity
+
+The most useful issue is a small example where the audit disagrees with an independently computed result. Include the Python and library versions, expected and observed counts, and the command you ran. Replace private examples with invented IDs and scores. Keep credentials and real user data out of logs.
+
+To propose a change, add a failing test and a short explanation of the evaluation rule it protects. Run these commands at the repository root with Python 3.10 or later.
+
+```sh
+python -S -m unittest discover -v
+python -S -m study.reproduce
+python -S -m study.figure
+```
+
+The core library uses only the standard library. The optional [distributed replay](study/README.md#reproduce) uses PyTorch and Accelerate. If changing the counting rule, compare against direct enumeration on small samples. Include ties and cases where the batch exceeds the dataset. If an output changes, explain the difference before regenerating any study tables.
+
+## Data flow
+
+1. The CLI parses each input into rows. The API also accepts mappings directly.
+2. The audit indexes one reference pair per observation and scans the observed rows once. It retains counts by ID and a set of changed IDs. Time and memory scale with row count and distinct ID count respectively for fixed precision scores.
+3. The risk calculation groups per-row binary differences by sign. It counts repeated subsets using exact integer arithmetic. Work is quadratic in the smaller of the partial prefix and complement lengths, plus one pass over the rows.
+4. The study reconstructs the comparison grid from a pinned input and checks its own derived CSV files and figure.
+
+The tests compare the counting rule with direct enumeration on small panels and an independent dynamic program on each of the eight full panels. CLI tests run the package in a separate interpreter without site packages.

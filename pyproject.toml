@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "evalintegrity"
+version = "0.1.0"
+description = "Check paired evaluation results for repeated rows, missing examples and ranking reversals."
+authors = [{name = "Rahmatulloh Toirov"}]
+requires-python = ">=3.10"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+keywords = ["evaluation", "machine-learning", "metrics", "reproducibility", "distributed"]
+
+[project.scripts]
+evalintegrity = "evalintegrity.cli:main"
+
+[project.urls]
+Source = "https://github.com/RahmatullohToirov/evalintegrity"
+Issues = "https://github.com/RahmatullohToirov/evalintegrity/issues"
+
+[tool.setuptools]
+packages = ["evalintegrity"]
+
+[tool.ruff]
+target-version = "py310"

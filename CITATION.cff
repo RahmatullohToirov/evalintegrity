@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "Please cite EvalIntegrity and the original benchmark when using the replay study."
+type: software
+title: EvalIntegrity
+authors:
+  - family-names: Toirov
+    given-names: Rahmatulloh
+repository-code: "https://github.com/RahmatullohToirov/evalintegrity"
+license: MIT
+version: 0.1.0
+date-released: "2026-12-29"
+references:
+  - type: software
+    title: Gatecheck
+    authors:
+      - family-names: Toirov
+        given-names: Rahmatulloh
+    url: "https://github.com/RahmatullohToirov/gatecheck-agent-reliability"
+  - type: data
+    title: "τ²-bench"
+    authors:
+      - name: Sierra Research
+    url: "https://github.com/sierra-research/tau2-bench"
