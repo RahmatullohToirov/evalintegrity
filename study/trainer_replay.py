@@ -2,11 +2,11 @@
 
 import math
 import os
-from importlib.metadata import version
 from itertools import permutations
 from tempfile import TemporaryDirectory
 
 import torch
+import transformers
 from transformers import Trainer, TrainingArguments
 from transformers.trainer_callback import PrinterCallback
 
@@ -126,7 +126,7 @@ def main(folder):
 
     models = pair(4)
     show = models[0].trainer.accelerator.print
-    show(f"Transformers {version('transformers')}, workers {world}")
+    show(f"Transformers {transformers.__version__}, workers {world}")
     # One target per example. Never vary token counts or input lengths.
     synthetic = [(0, 3, 0), (1, 0, 1), (2, 0, 1), (3, 0, 1), (4, 0, 3)]
     mismatches = flips = 0

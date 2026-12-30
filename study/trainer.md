@@ -8,9 +8,26 @@ I evaluated two fixed regressors on five rows. Both workers returned the same fi
 | Two CPU workers, `eval_loss` | 2.7 | **1.5** | Second |
 | Two CPU workers, recomputed from predictions | **1.8** | 2.4 | First |
 
-I ran all 120 permutations of the five distinct IDs. With two workers, at least one scalar differed in **84 orders** and the ranking reversed in **42**. With one worker both counts were zero. The per-example calculation matched the reference in every run. Transformers 4.57.6 and 5.27.1 gave the same counts.
+I ran all 120 permutations of the five distinct IDs. With two workers, at least one scalar differed in **84 orders** and the ranking reversed in **42**. With one worker both counts were zero. The per-example calculation matched the reference in every run. Transformers 4.57.6, 5.27.1 and the [December 30 source revision](https://github.com/huggingface/transformers/commit/ecff27cf19b4fbbd7a75167eb40c8a35e12bfff6) gave the same counts.
 
-This is a controlled example of the mixed final batch described in [Transformers #49979](https://github.com/huggingface/transformers/issues/49979). The example isolates padding from [unequal target counts](../docs/trainer.md). Each example has one target. The experiment adds a paired ranking test and a separate replay of saved agent outcomes.
+This controlled example follows [Transformers #49979](https://github.com/huggingface/transformers/issues/49979), closed on December 30, 2026. The [linked PR](https://github.com/huggingface/transformers/pull/50524) closed without merging. The [source tested after closure](https://github.com/huggingface/transformers/blob/ecff27cf19b4fbbd7a75167eb40c8a35e12bfff6/src/transformers/trainer.py#L3121-L3123) still repeats each local batch loss before gathering. Each row has one target, which isolates padding from [unequal target counts](../docs/trainer.md).
+
+## Which checkpoint does Trainer restore?
+
+With two CPU workers and five evaluation rows, `load_best_model_at_end=True` restored **checkpoint 2**. On the five distinct rows its MSE was 2.4. Selecting by the mean of the gathered squared errors restored **checkpoint 1**, whose MSE was 1.8.
+
+| Evaluation setup | Selection metric | Step 1 | Step 2 | Restored weight |
+|---|---|---:|---:|---|
+| Five rows, one worker | Default loss | 1.8 | 2.4 | 0 (step 1) |
+| Five rows, two workers | Default loss | 2.7 | 1.5 | 1 (step 2) |
+| Five rows, two workers | Per-example MSE | 1.8 | 2.4 | 0 (step 1) |
+| Eight rows, one or two workers | Either metric | 1.125 | 1.5 | 0 (step 1) |
+
+The [training example](../examples/trainer_checkpoints.py) runs two real SGD updates with one trainable scalar. On each training example it predicts the weight `w` against target 2. Starting at −2, a learning rate of 0.25 gives weights 0 and 1. For each validation pair `(a, b)` in the [table below](#how-a-repeated-row-survives-trimming), the input encodes an offset and slope so the prediction is `a + w × (b − a)`. This deliberately recreates the five-row comparison. The control adds three rows with zero error for both checkpoints, making two complete global batches.
+
+I ran each configuration without a metric callback, with a callback and explicit `eval_loss` selection, and with `eval_row_mse` selection. Adding the callback alone never changed the result. The script checks both saved weight files, the selected checkpoint path and the model's final parameter. In the callback runs it also checks every gathered ID and squared error. The checkpoints are temporary and all workers run on one machine.
+
+**For scalar regression**, pass the [per-example metric](#how-a-repeated-row-survives-trimming) as `compute_metrics`, set `metric_for_best_model="eval_row_mse"` and set `greater_is_better=False`. This changes checkpoint selection. Trainer still logs its original `eval_loss`. This experiment uses synthetic inputs and does not measure how frequently real training runs choose a different checkpoint.
 
 ## Reproduce
 
@@ -39,6 +56,25 @@ python -m torch.distributed.run --master-addr=127.0.0.1 --master-port=29774 --np
 ```
 
 Each run checks the row IDs sent to every worker, the IDs and losses recovered after gathering, the mean computed by `compute_metrics`, and the scalar against the expected aggregation rule. The tolerance is 0.000001. The two-version [CI workflow](../.github/workflows/checks.yml) pins the observed behavior. A future change in Trainer may require updating the expected counts after reviewing the new results.
+
+To verify checkpoint selection, run these commands in the same environment.
+
+```sh
+python -m examples.trainer_checkpoints
+python -m torch.distributed.run --master-addr=127.0.0.1 --master-port=29791 --nproc-per-node=2 --module examples.trainer_checkpoints --expect-reversal
+```
+
+The flag requires the observed reversal on the five-row example and correct selection on the eight-row control. **Omit the flag to check a candidate fix.** In that mode both metrics must match the direct MSE, so the two-worker command intentionally fails on the tested revisions.
+
+To reproduce the source check, use a separate Transformers checkout at the revision below and run both sets of commands again. The replay reports the imported module version, which can differ from the installed wheel. I ran this snapshot locally with PyTorch 2.8.0 and Accelerate 1.16.0. CI uses the two released Transformers versions.
+
+```sh
+git clone --filter=blob:none --no-checkout https://github.com/huggingface/transformers.git .work/transformers-source
+git -C .work/transformers-source sparse-checkout set src/transformers
+git -C .work/transformers-source checkout --detach ecff27cf19b4fbbd7a75167eb40c8a35e12bfff6
+export PYTHONPATH="$PWD/.work/transformers-source/src"
+python -c 'import transformers; print(transformers.__version__, transformers.__file__)'
+```
 
 ## How a repeated row survives trimming
 

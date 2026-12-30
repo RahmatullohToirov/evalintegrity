@@ -161,6 +161,13 @@ jobs:
         run: |
           python -m study.trainer_replay
           python -m torch.distributed.run --master-addr=127.0.0.1 --master-port=29774 --nproc-per-node=2 --module study.trainer_replay
+      - name: Train, save both checkpoints and check the weight Trainer restores
+        env:
+          GLOO_SOCKET_IFNAME: lo
+          ACCELERATE_USE_CPU: "true"
+        run: |
+          python -m examples.trainer_checkpoints
+          python -m torch.distributed.run --master-addr=127.0.0.1 --master-port=29791 --nproc-per-node=2 --module examples.trainer_checkpoints --expect-reversal
 
   sklearn:
     runs-on: ubuntu-24.04

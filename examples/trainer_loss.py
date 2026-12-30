@@ -1,11 +1,11 @@
 """Check token-level evaluation with Hugging Face Trainer. No Hub downloads."""
 
 import math
-from importlib.metadata import version
 from itertools import combinations
 from tempfile import TemporaryDirectory
 
 import torch
+import transformers
 from torch import nn
 from torch.nn.functional import cross_entropy
 from transformers import (
@@ -214,7 +214,7 @@ def check_masked_lm(folder):
 
 if __name__ == "__main__":
     torch.set_num_threads(1)
-    print("Transformers", version("transformers"), "PyTorch", torch.__version__)
+    print("Transformers", transformers.__version__, "PyTorch", torch.__version__)
     with TemporaryDirectory() as folder:
         check_grid(folder)
         check_masked_lm(folder)
