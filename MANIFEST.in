@@ -3,3 +3,5 @@ recursive-include docs *.md *.svg
 recursive-include examples *.py *.csv *.txt
 recursive-include tests *.py
 recursive-include study *.py *.txt *.csv *.tsv *.md *.svg
+
+include action.yml ci/check.py

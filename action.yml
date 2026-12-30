@@ -1,0 +1,55 @@
+name: EvalIntegrity
+description: Compare paired evaluation rows and optionally check the reported means.
+inputs:
+  reference:
+    description: Trusted CSV, TSV or JSONL file relative to the workspace.
+    required: true
+  observed:
+    description: Separately gathered CSV, TSV or JSONL file relative to the workspace.
+    required: true
+  id-column:
+    description: Unique observation ID in both inputs.
+    default: 'id'
+  first-column:
+    description: First score column.
+    default: 'baseline'
+  second-column:
+    description: Second score column.
+    default: 'candidate'
+  lower-is-better:
+    description: Prefer smaller means for losses.
+    default: 'false'
+  atol:
+    description: Absolute per-score tolerance. A change of winner still fails.
+    default: '0'
+  reported:
+    description: JSON array of two reported means in column order, or skip.
+    default: 'skip'
+outputs:
+  status:
+    description: pass, mismatch or invalid.
+    value: ${{ steps.audit.outputs.status }}
+  rows_match:
+    description: Whether observations agree with the reference.
+    value: ${{ steps.audit.outputs.rows_match }}
+  reported_match:
+    description: Whether both logged means match the reference, or skipped.
+    value: ${{ steps.audit.outputs.reported_match }}
+  ranking_reversed:
+    description: Whether the observations or logged means reverse a strict ranking.
+    value: ${{ steps.audit.outputs.ranking_reversed }}
+runs:
+  using: composite
+  steps:
+    - id: audit
+      shell: bash
+      env:
+        EI_REFERENCE: ${{ inputs.reference }}
+        EI_OBSERVED: ${{ inputs.observed }}
+        EI_KEY: ${{ inputs.id-column }}
+        EI_FIRST: ${{ inputs.first-column }}
+        EI_SECOND: ${{ inputs.second-column }}
+        EI_LOWER: ${{ inputs.lower-is-better }}
+        EI_ATOL: ${{ inputs.atol }}
+        EI_REPORTED: ${{ inputs.reported }}
+      run: python -I -S "$GITHUB_ACTION_PATH/ci/check.py"
