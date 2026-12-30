@@ -97,6 +97,33 @@ python -m torch.distributed.run --master-addr=127.0.0.1 --master-port=29765 --np
 
 The [replay](replay.py) uses the source order, with no shuffle, for 14 subjects and global batch sizes 16, 32 and 64. I checked both raw `gather` and `gather_for_metrics` in all 42 cases. Counting padding produced the one tie above and zero strict reversals. The corrected gather recovered the exact original rows every time. This is a controlled change to aggregation on saved scores. It does not show a defect in either library or in the published results.
 
+## When the sampler selects a subset
+
+What happens when the loader sees the entire 11,759-question dataset but a sampler selects only Biology? With Accelerate 1.16.0, two CPU workers and a global batch of 64, `gather_for_metrics` returned **751 rows for 717 questions**. The 34 extra votes changed which model won.
+
+| Selection method at global batch 64 | Rows | Olmo correct | Llama correct | Leader |
+|---|---:|---:|---:|---|
+| One vote per selected ID | 717 | 453 | 452 | Olmo |
+| `SubsetRandomSampler` on the full dataset | 751 | 477 | 479 | Llama |
+| `Subset` in the same shuffled order | 717 | 453 | 452 | Olmo |
+
+This replay tests [Accelerate #4588](https://github.com/huggingface/accelerate/issues/4588) on frozen predictions. Both paths call `gather_for_metrics`. The first uses a sampler to select the IDs. The second gives the loader a dataset whose length equals the number selected. I reset the CPU generator to seed 0 for each subject and batch size. The control must return the exact chosen order and scores.
+
+In the sampler path, the [final batch calculation in 1.16.0](https://github.com/huggingface/accelerate/blob/v1.16.0/src/accelerate/data_loader.py#L393-L400) uses the parent length. The first 11 batches contribute 704 real questions. The last batch keeps 47 rows (11,759 modulo 64) although only 13 are new (717 modulo 64). The extra 34 rows contain 24 Olmo successes and 27 Llama successes. Trimming can also drop valid rows. In Business at batch 32, it retains 15 of the last 21 questions.
+
+Across [all 70 settings](subsets.csv), the sampler path returned repeats in 50, missed IDs in 13 and matched in 7. The control matched in all 70. Biology tied at batches 8, 16 and 32. It switched leaders at 64 and 128, which repeated the same 34 rows. These settings share one ordering per subject. The counts describe this replay only. The published benchmark results remain unchanged.
+
+### Check a candidate fix
+
+Use the same two-worker setup as above. The first command reproduces the pinned results. The second requires each selected ID exactly once with both original scores. It intentionally fails on Accelerate 1.16.0. Run it again in an environment with the candidate version to check for a fix.
+
+```sh
+python -m torch.distributed.run --master-addr=127.0.0.1 --master-port=29777 --nproc-per-node=2 --module study.mmlu_prox.subsets
+python -m torch.distributed.run --master-addr=127.0.0.1 --master-port=29777 --nproc-per-node=2 --module study.mmlu_prox.subsets --require-clean
+```
+
+The [script](subsets.py) uses map-style data, selection without replacement, even batches, no batch splitting and `drop_last=False`. It checks actual gathered IDs and both score columns. The [standard library test](../../tests/test_mmlu_prox.py) independently reconstructs the row counts from the expected last batch sizes. For your own data, see the [selection example](../../docs/integrations.md#evaluating-a-subset).
+
 ## Attribution
 
 The derived scores, table and chart use [MMLU-ProX Multilingual Model Predictions by gililior](https://huggingface.co/datasets/gililior/mmlu-prox-eval-predictions/tree/7ed529332cc75dfa3700ee35cbfb802d54f779a3), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit also goes to the [MMLU-ProX benchmark authors](https://huggingface.co/datasets/li-lab/MMLU-ProX). I selected two English runs, removed all prompts and answers, paired the binary scores and calculated padding and aggregation effects. The derived data and figure retain CC BY 4.0. The repository's MIT license covers the code.

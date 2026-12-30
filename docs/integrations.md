@@ -63,3 +63,23 @@ The clean comparison must pass for each dataset. The example then replaces one o
 ## PyTorch and Hugging Face Accelerate
 
 Keep IDs alongside scores until the last gather. Compare the resulting observations with an unpadded reference before reducing to a scalar. See the [two-worker example](../study/mmlu_prox/replay.py) for the difference between `gather` and `gather_for_metrics` when the last batch has extra positions. The [Accelerate documentation](https://huggingface.co/docs/accelerate/en/package_reference/accelerator#accelerate.Accelerator.gather_for_metrics) describes the intended use of each operation.
+
+### Evaluating a subset
+
+If each selected example should count once, give every worker the same ordered list of indices. Keep the original IDs in the dataset. With the selection represented by a PyTorch `Subset`, the loader can see the intended evaluation length.
+
+```python
+import torch
+from torch.utils.data import DataLoader, Subset, SubsetRandomSampler
+
+
+def evaluation_loader(accelerator, dataset, indices, batch_size):
+    generator = torch.Generator().manual_seed(0)
+    order = list(SubsetRandomSampler(indices, generator=generator))
+    loader = DataLoader(Subset(dataset, order), batch_size=batch_size, shuffle=False)
+    return accelerator.prepare_data_loader(loader)
+```
+
+Here `batch_size` is per worker with `split_batches=False`. Use unique indices in the same starting order on every worker. The helper materializes one fixed order for a single evaluation. For a new shuffle each epoch, build a new order with a shared epoch seed. Gather IDs alongside both models' scores and [check them against a trusted reference](action.md#use-your-own-results) before reporting the means.
+
+See the [70-case replay](../study/mmlu_prox/README.md#when-the-sampler-selects-a-subset) for the comparison with passing `SubsetRandomSampler` directly to `DataLoader` in Accelerate 1.16.0.

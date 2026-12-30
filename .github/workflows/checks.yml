@@ -64,6 +64,8 @@ jobs:
         run: python -m torch.distributed.run --master-addr=127.0.0.1 --master-port=29764 --nproc-per-node=2 --module study.replay
       - name: Replay 14 MMLU-ProX subjects on two workers
         run: python -m torch.distributed.run --master-addr=127.0.0.1 --master-port=29765 --nproc-per-node=2 --module study.mmlu_prox.replay
+      - name: Compare SubsetRandomSampler with Subset on the same examples
+        run: python -m torch.distributed.run --master-addr=127.0.0.1 --master-port=29777 --nproc-per-node=2 --module study.mmlu_prox.subsets
 
   trainer:
     runs-on: ubuntu-24.04

@@ -61,7 +61,9 @@ python3.11 -m venv .venv
 python -m pip install -r study/requirements.txt
 export OMP_NUM_THREADS=1 HF_HUB_OFFLINE=1
 export GLOO_SOCKET_IFNAME=lo
-if [ "$(uname -s)" = "Darwin" ]; then export GLOO_SOCKET_IFNAME=lo0; fi
+if [ "$(uname -s)" = "Darwin" ]; then
+  export GLOO_SOCKET_IFNAME=lo0 TORCH_DISABLE_SHARE_RDZV_TCP_STORE=1
+fi
 python -m torch.distributed.run --master-addr=127.0.0.1 --master-port=29764 --nproc-per-node=2 --module study.replay
 ```
 

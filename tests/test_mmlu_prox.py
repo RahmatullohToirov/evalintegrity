@@ -1,7 +1,7 @@
 import csv
 import unittest
 from collections import Counter
-from itertools import combinations
+from itertools import combinations, product
 from math import comb
 
 from evalintegrity import audit, padding_risk
@@ -54,6 +54,41 @@ class MMLUProX(unittest.TestCase):
         ]:
             favorable = sum(w for (p, m), w in state.items() if pred(p - m))
             self.assertEqual(favorable * risk.subsets, n * total)
+
+    def test_subset_gathers_against_last_batch_sizes(self):
+        data = panels()
+        parent_size = len(data["pooled"])
+        with (ROOT / "subsets.csv").open(encoding="utf-8") as f:
+            results = list(csv.DictReader(f))
+        totals = Counter()
+        cases = product(SUBJECTS, (8, 16, 32, 64, 128))
+        for (name, width), row in zip(cases, results, strict=True):
+            self.assertEqual(row.pop("subject"), name)
+            r = {k: int(v) for k, v in row.items()}
+            self.assertEqual(r["global_batch"], width)
+            n = len(data[name])
+            self.assertEqual(r["selected"], n)
+            # Count full steps before the final step. A zero remainder
+            # corresponds to a complete batch.
+            full = (n - 1) // width
+            final = parent_size % width or width
+            count = full * width + final
+            self.assertEqual(r["gathered"], count)
+            self.assertEqual(r["missing"], max(0, n - count))
+            self.assertEqual(r["repeats"], max(0, count - n))
+            self.assertEqual(r["match"], int(count == n))
+            for model, field in (("olmo", "baseline"), ("llama", "candidate")):
+                self.assertEqual(r[model], sum(item[field] for item in data[name]))
+                change = r["gathered_" + model] - r[model]
+                self.assertTrue(-r["missing"] <= change <= r["repeats"])
+            before = r["olmo"] - r["llama"]
+            after = r["gathered_olmo"] - r["gathered_llama"]
+            self.assertEqual(r["reversed"], int(before * after < 0))
+            totals["extra"] += count > n
+            totals["missing"] += count < n
+            totals["reversed"] += r["reversed"]
+            totals["ties"] += after == 0
+        self.assertEqual(totals, dict(extra=50, missing=13, reversed=2, ties=3))
 
     def test_pinned_manifest(self):
         entries = (ROOT / "SHA256SUMS.txt").read_text(encoding="ascii").splitlines()
