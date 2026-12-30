@@ -79,6 +79,10 @@ The [CPU example](../examples/token_loss.py) checks three patterns of target cou
 
 In the last row every sequence has the same number of targets. The final batch can still be shorter than the others. These counts apply only to the controlled example.
 
+## Masked action losses
+
+The [six-frame example](../study/masked_actions.md) checks how two policies can switch places when the same four-chunk global batch is split between workers. Use the [four-row CSV](../examples/action_chunks.csv) to compare the logged losses with an average over valid positions.
+
 ## Limits
 
 Use the [row audit](../README.md#check-your-results) first when possible. Group counts alone cannot reveal one missing item replaced by another. The same denominator must apply to both models. Class-weighted loss, distinct tokenizations with unequal target counts and nonlinear metrics such as F1 need other aggregation rules. When the goal is equal weighting across subjects, the unweighted mean may be exactly what you want. The exit status of `reduce` always tests the pooled rule.

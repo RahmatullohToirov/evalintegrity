@@ -1,0 +1,5 @@
+id,count,baseline,candidate
+rank0-step0,10,4,6
+rank0-step1,2,1,1
+rank1-step0,8,3,5
+rank1-step1,1,1,0

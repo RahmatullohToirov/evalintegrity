@@ -34,6 +34,7 @@ cd evalintegrity
 | GitHub Actions workflow | [Check gathered rows and reported means in one step](docs/action.md) |
 | Distributed Trainer loss | [Check for a ranking reversal even when every prediction ID is correct](study/trainer.md) |
 | Hugging Face Trainer logs | [Compare validation loss with the per-token reference on two Transformers versions](docs/trainer.md) |
+| Masked action losses | [Compare two policies at the same global batch size on one and two workers](study/masked_actions.md) |
 | Agent reliability tables | [See an audit of 7,296 rewards across two Gatecheck exports](docs/integrations.md#agent-reliability-exports) |
 | Batch losses, fold means or subject totals | [Verify the reported average against scored item counts](docs/reductions.md) |
 | Two lm-eval sample logs | [Pair matching documents and measure padding risk](docs/integrations.md#eleutherai-lm-evaluation-harness) |
