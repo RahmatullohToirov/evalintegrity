@@ -38,7 +38,7 @@ cd evalintegrity
 | Batch losses, fold means or subject totals | [Verify the reported average against scored item counts](docs/reductions.md) |
 | Two lm-eval sample logs | [Pair matching documents and measure padding risk](docs/integrations.md#eleutherai-lm-evaluation-harness) |
 | Cross-validation predictions | [Check scikit-learn folds for missing or repeated examples](docs/integrations.md#scikit-learn) |
-| Accelerate with a subset sampler | [See how 717 questions became 751 rows and changed the winner](study/mmlu_prox/README.md#when-the-sampler-selects-a-subset) |
+| Accelerate with a subset sampler | [See how a fix restored 717 questions and the original winner](study/mmlu_prox/README.md#when-the-sampler-selects-a-subset) |
 | Distributed scores | [Compare raw and corrected gathers on two CPU workers](study/mmlu_prox/README.md#two-cpu-workers) |
 | CSV, TSV or JSONL exports | [Fail a CI job if the gathered rows differ](#check-your-results) |
 

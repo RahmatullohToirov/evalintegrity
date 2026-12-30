@@ -113,13 +113,33 @@ In the sampler path, the [final batch calculation in 1.16.0](https://github.com/
 
 Across [all 70 settings](subsets.csv), the sampler path returned repeats in 50, missed IDs in 13 and matched in 7. The control matched in all 70. Biology tied at batches 8, 16 and 32. It switched leaders at 64 and 128, which repeated the same 34 rows. These settings share one ordering per subject. The counts describe this replay only. The published benchmark results remain unchanged.
 
-### Check a candidate fix
+### Before and after the upstream fix
 
-Use the same two-worker setup as above. The first command reproduces the pinned results. The second requires each selected ID exactly once with both original scores. It intentionally fails on Accelerate 1.16.0. Run it again in an environment with the candidate version to check for a fix.
+Hugging Face merged [Accelerate PR #4683](https://github.com/huggingface/accelerate/pull/4683) on December 28, 2026. The change uses the element sampler's length when available in this configuration. I ran the same 70 comparisons on each side of that change with PyTorch 2.8.0 and two CPU workers. A match requires every selected ID exactly once and both scores unchanged.
+
+| Accelerate revision | Sampler matches | Strict reversals | `Subset` control matches |
+|---|---:|---:|---:|
+| [1.16.0 release](https://github.com/huggingface/accelerate/releases/tag/v1.16.0) | 7/70 | 2 | 70/70 |
+| [Parent of the fix](https://github.com/huggingface/accelerate/commit/e1610e24b7f892f6976c6b53796adb9acdefd26b) | 7/70 | 2 | 70/70 |
+| [Merged fix](https://github.com/huggingface/accelerate/commit/59f2c553f4a77fad463524627c1692577e1798bd) | 70/70 | 0 | 70/70 |
+| [December 30 snapshot of main](https://github.com/huggingface/accelerate/commit/5134e14970eec00742ec4b3bf11327aa97eaa699) | 70/70 | 0 | 70/70 |
+
+The [CI workflow](../../.github/workflows/checks.yml) checks the release, the parent and the merged fix. The last row is a separate local verification. All three source revisions identify themselves as `1.17.0.dev0`, so the commit IDs distinguish them. The upstream change fixes the sampler case here. It does not change what happens when a caller explicitly counts raw padding in the [earlier experiment](#two-cpu-workers).
+
+### Check another version
+
+Use the same two-worker setup as above. The first command verifies the full [recorded table](subsets.csv) with Accelerate 1.16.0 or the parent commit. The second checks for correct results and intentionally fails on 1.16.0. Use it with the merged commit or another version.
 
 ```sh
 python -m torch.distributed.run --master-addr=127.0.0.1 --master-port=29777 --nproc-per-node=2 --module study.mmlu_prox.subsets
 python -m torch.distributed.run --master-addr=127.0.0.1 --master-port=29777 --nproc-per-node=2 --module study.mmlu_prox.subsets --require-clean
+```
+
+To test a specific source revision without changing the installed package, set `PYTHONPATH` to the `src` directory of an Accelerate checkout for that command. For example, with the merged fix checked out at `../accelerate`, run
+
+```sh
+test "$(git -C ../accelerate rev-parse HEAD)" = "59f2c553f4a77fad463524627c1692577e1798bd" &&
+PYTHONPATH="$PWD/../accelerate/src" python -m torch.distributed.run --master-addr=127.0.0.1 --master-port=29777 --nproc-per-node=2 --module study.mmlu_prox.subsets --require-clean
 ```
 
 The [script](subsets.py) uses map-style data, selection without replacement, even batches, no batch splitting and `drop_last=False`. It checks actual gathered IDs and both score columns. The [standard library test](../../tests/test_mmlu_prox.py) independently reconstructs the row counts from the expected last batch sizes. For your own data, see the [selection example](../../docs/integrations.md#evaluating-a-subset).

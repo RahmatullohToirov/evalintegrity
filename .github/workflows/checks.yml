@@ -64,8 +64,30 @@ jobs:
         run: python -m torch.distributed.run --master-addr=127.0.0.1 --master-port=29764 --nproc-per-node=2 --module study.replay
       - name: Replay 14 MMLU-ProX subjects on two workers
         run: python -m torch.distributed.run --master-addr=127.0.0.1 --master-port=29765 --nproc-per-node=2 --module study.mmlu_prox.replay
-      - name: Compare SubsetRandomSampler with Subset on the same examples
+      - name: Reproduce the 70 subset comparisons on Accelerate 1.16.0
         run: python -m torch.distributed.run --master-addr=127.0.0.1 --master-port=29777 --nproc-per-node=2 --module study.mmlu_prox.subsets
+      - name: Fetch the merged Accelerate fix and its parent
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: huggingface/accelerate
+          ref: 59f2c553f4a77fad463524627c1692577e1798bd
+          fetch-depth: 2
+          path: .work/accelerate
+          persist-credentials: false
+      - name: Verify the regression and fix on either side of Accelerate PR 4683
+        shell: bash
+        run: |
+          test "$(git -C .work/accelerate rev-parse HEAD^)" = "e1610e24b7f892f6976c6b53796adb9acdefd26b"
+          mkdir -p .work/parent
+          git -C .work/accelerate archive HEAD^ src/accelerate | tar -x -C .work/parent
+          check_subset() {
+            export PYTHONPATH="$PWD/.work/$1/src"
+            shift
+            python -c 'import accelerate, os, pathlib; assert pathlib.Path(accelerate.__file__).resolve().is_relative_to(os.environ["PYTHONPATH"])'
+            python -m torch.distributed.run --master-addr=127.0.0.1 --master-port=29777 --nproc-per-node=2 --module study.mmlu_prox.subsets "$@"
+          }
+          check_subset parent
+          check_subset accelerate --require-clean
 
   trainer:
     runs-on: ubuntu-24.04

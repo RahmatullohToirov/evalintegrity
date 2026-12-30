@@ -66,6 +66,8 @@ Keep IDs alongside scores until the last gather. Compare the resulting observati
 
 ### Evaluating a subset
 
+Accelerate 1.16.0 can trim the last batch using the size of the full dataset when a sampler selects fewer examples. The [upstream fix](https://github.com/huggingface/accelerate/pull/4683) passed [all 70 replay cases](../study/mmlu_prox/README.md#before-and-after-the-upstream-fix). For environments still on 1.16.0, the following approach also passed every case.
+
 If each selected example should count once, give every worker the same ordered list of indices. Keep the original IDs in the dataset. With the selection represented by a PyTorch `Subset`, the loader can see the intended evaluation length.
 
 ```python
