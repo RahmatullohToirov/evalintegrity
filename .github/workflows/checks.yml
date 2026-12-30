@@ -90,6 +90,13 @@ jobs:
           python -m pip install --no-deps .
       - name: Check the per-token metric against direct losses without Hub access
         run: python examples/trainer_loss.py
+      - name: Check reported losses and per-example scores on one and two CPU workers
+        env:
+          GLOO_SOCKET_IFNAME: lo
+          ACCELERATE_USE_CPU: "true"
+        run: |
+          python -m study.trainer_replay
+          python -m torch.distributed.run --master-addr=127.0.0.1 --master-port=29774 --nproc-per-node=2 --module study.trainer_replay
 
   sklearn:
     runs-on: ubuntu-24.04

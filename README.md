@@ -31,6 +31,7 @@ cd evalintegrity
 
 | What you have | Where to start |
 |---|---|
+| Distributed Trainer loss | [Check for a ranking reversal even when every prediction ID is correct](study/trainer.md) |
 | Hugging Face Trainer logs | [Compare validation loss with the per-token reference on two Transformers versions](docs/trainer.md) |
 | Agent reliability tables | [See an audit of 7,296 rewards across two Gatecheck exports](docs/integrations.md#agent-reliability-exports) |
 | Batch losses, fold means or subject totals | [Verify the reported average against scored item counts](docs/reductions.md) |

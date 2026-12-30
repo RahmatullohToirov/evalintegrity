@@ -10,6 +10,8 @@ Five sequences contain 19 scored tokens. The first three sequences each have one
 
 The baseline does better on three sequences. The candidate does better on 16 tokens. A change in the evaluation batch size can change the answer even with a single CPU worker, fixed labels and no sampling.
 
+For equal target counts on multiple workers, see [the separate padding replay](../study/trainer.md). It checks scalar losses and the gathered predictions for all 120 orders of five examples.
+
 ## Reproduce in a clean environment
 
 Clone the repository and run these commands from its root with Python 3.11. The integration uses the [published package](https://pypi.org/project/evalintegrity-audit/0.3.0/) and a [standalone example](../examples/trainer_loss.py). PyTorch, Accelerate and Transformers are optional.

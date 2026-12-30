@@ -5,6 +5,8 @@ Evaluation experiment using public trial outcomes
 
 With 114 tasks, one policy led 65 to 64. When I replayed the rows in one particular order across two CPU workers and counted every position, the other policy led 74 to 71. The question is whether an evaluator can detect that change without running either agent again.
 
+[Follow-up with Hugging Face Trainer](trainer.md) checks a second case. The gathered predictions contain all 114 tasks exactly once, yet the reported scalar loss can retain part of a repeated task.
+
 ## What changed
 
 I used [Gatecheck’s frozen task table](https://github.com/RahmatullohToirov/gatecheck-agent-reliability/blob/65765e92a0a6dedd35325c2b336e48268252e024/reports/reliability/tasks.tsv), derived from [Sierra Research’s τ²-bench release](https://github.com/sierra-research/tau2-bench/tree/37199f36924c8896f5e048360691f8476cd89ba1/data/tau2/results/final). A task gets one point when the agent solves it on all four attempts. Each row carries one task ID and both policies’ scores. Pairing happens before distribution. The inputs to this replay are the published outcomes of 7,296 simulated attempts. No model was queried.
