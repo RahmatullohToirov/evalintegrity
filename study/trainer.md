@@ -14,6 +14,8 @@ This is a controlled example of the mixed final batch described in [Transformers
 
 ## Reproduce
 
+For a single order, [run the standalone prediction check](../docs/action.md#replay-the-five-rows). It uses `Trainer.predict` and exports the squared errors and both sets of means without importing EvalIntegrity. The full experiment below uses `Trainer.evaluate` and tests all 120 orders.
+
 From the repository root, use Python 3.11. The [arithmetic](trainer.py) and [independent checks](../tests/test_trainer.py) need only the standard library.
 
 ```sh

@@ -1,0 +1,24 @@
+name: Try EvalIntegrity
+"on":
+  workflow_dispatch:
+permissions: {}
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.11'
+      - name: Write five squared errors per model in two different orders
+        run: |
+          printf '%s\n' id,baseline,candidate 0,9,0 1,0,1 2,0,1 3,0,1 4,0,9 > reference.csv
+          printf '%s\n' id,baseline,candidate 4,0,9 3,0,1 2,0,1 1,0,1 0,9,0 > observed.csv
+      - name: Check gathered rows and reported losses
+        uses: RahmatullohToirov/evalintegrity@e6b44452700652a1c464cae0b3f8b0083b959883
+        with:
+          reference: reference.csv
+          observed: observed.csv
+          lower-is-better: 'true'
+          reported: '[1.8, 2.4]'

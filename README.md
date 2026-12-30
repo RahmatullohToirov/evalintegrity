@@ -1,7 +1,7 @@
 # EvalIntegrity
 
 [![Tests](https://github.com/RahmatullohToirov/evalintegrity/actions/workflows/checks.yml/badge.svg)](https://github.com/RahmatullohToirov/evalintegrity/actions/workflows/checks.yml)
-[PyPI](https://pypi.org/project/evalintegrity-audit/) · [Integrations](docs/integrations.md) · [MMLU-ProX](study/mmlu_prox/README.md) · [Agent study](study/README.md) · [Python API](#use-it-in-python) · [Contributing](CONTRIBUTING.md)
+[PyPI](https://pypi.org/project/evalintegrity-audit/) · [GitHub Action](docs/action.md) · [Integrations](docs/integrations.md) · [MMLU-ProX](study/mmlu_prox/README.md) · [Agent study](study/README.md) · [Python API](#use-it-in-python) · [Contributing](CONTRIBUTING.md)
 
 **Would the same model win if each test case counted exactly once?**
 
@@ -31,6 +31,7 @@ cd evalintegrity
 
 | What you have | Where to start |
 |---|---|
+| GitHub Actions workflow | [Check gathered rows and reported means in one step](docs/action.md) |
 | Distributed Trainer loss | [Check for a ranking reversal even when every prediction ID is correct](study/trainer.md) |
 | Hugging Face Trainer logs | [Compare validation loss with the per-token reference on two Transformers versions](docs/trainer.md) |
 | Agent reliability tables | [See an audit of 7,296 rewards across two Gatecheck exports](docs/integrations.md#agent-reliability-exports) |
