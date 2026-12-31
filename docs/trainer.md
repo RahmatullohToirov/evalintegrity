@@ -46,7 +46,7 @@ print(scores["eval_token_loss"], scores["eval_target_count"])
 
 The preprocessing hook keeps a sum and target count for each sequence. The metric adds those sums and counts separately, then divides once. This avoids storing the full set of vocabulary logits across batches. It leaves `eval_loss` available for comparison. Check the target count against your data before relying on the metric.
 
-Use default concatenation, `prediction_loss_only=False` and `batch_eval_metrics=False`. The example expects one logits tensor of shape `[batch, positions, classes]`. It replaces the predictions passed into `compute_metrics`, so other metrics needing logits must preserve what they need. For causal language models, align the shifted labels and logits first. Label smoothing, class weights, custom loss functions and distributed sampling need separate validation.
+Use default concatenation, `prediction_loss_only=False` and `batch_eval_metrics=False`. The example expects one logits tensor of shape `[batch, positions, classes]`. It replaces the predictions passed into `compute_metrics`, so other metrics needing logits must preserve what they need. For next-token prediction, use [`causal_stats` with unshifted labels](causal-lm.md). Label smoothing, class weights, custom loss functions and distributed sampling need separate validation.
 
 ## Compare the scores independently
 

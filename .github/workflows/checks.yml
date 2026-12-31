@@ -154,6 +154,14 @@ jobs:
         run: python -m pip install --no-deps .
       - name: Check the per-token metric against direct losses without Hub access
         run: python examples/trainer_loss.py
+      - name: Check next-token loss with masked labels and incomplete batches
+        env:
+          GLOO_SOCKET_IFNAME: lo
+          ACCELERATE_USE_CPU: "true"
+        run: |
+          python -m unittest -v tests.test_token_stats
+          python -m examples.causal_lm
+          python -m torch.distributed.run --master-addr=127.0.0.1 --master-port=29784 --nproc-per-node=2 --module examples.causal_lm
       - name: Check reported losses and per-example scores on one and two CPU workers
         env:
           GLOO_SOCKET_IFNAME: lo

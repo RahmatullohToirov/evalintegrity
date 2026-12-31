@@ -20,18 +20,45 @@ from evalintegrity import audit_reduction
 
 
 def token_stats(logits, labels):
-    """Retain two numbers per sequence instead of a full vocabulary of logits."""
+    """Sum losses and count targets for same-position token prediction."""
+    return _stats(logits, labels, shift=False)
+
+
+def causal_stats(logits, labels):
+    """Score labels[t + 1] with logits[t] for ordinary decoder-only language models."""
+    return _stats(logits, labels, shift=True)
+
+
+@torch.no_grad()
+def _stats(logits, labels, *, shift):
     if (
         not isinstance(logits, torch.Tensor)
         or not isinstance(labels, torch.Tensor)
         or logits.ndim != 3
         or logits.shape[:2] != labels.shape
+        or not logits.is_floating_point()
+        or labels.dtype != torch.long
+        or logits.size(2) == 0
     ):
         raise ValueError(
-            "Expected token logits [batch, positions, classes] and aligned labels"
+            "Expected floating logits [batch, positions, classes] and int64 labels [batch, positions]"
         )
-    losses = cross_entropy(logits.float().transpose(1, 2), labels, reduction="none")
-    return torch.stack((losses.double().sum(1), (labels != -100).sum(1)), dim=1)
+    if shift:
+        logits, labels = logits[:, :-1], labels[:, 1:]
+    # Keep one sum and count per row until Trainer trims sampler padding. Aim
+    # for at most 32 MiB of double logits per block, with at least one position.
+    width = max(1, min(128, (1 << 22) // max(1, len(labels) * logits.size(2))))
+    totals = logits.new_zeros(len(labels), dtype=torch.float64)
+    for start in range(0, labels.size(1), width):
+        block = logits[:, start : start + width]
+        targets = labels[:, start : start + width]
+        # Upcast before the vocabulary reduction, where small probabilities
+        # can already be lost. Casting only the final sums is too late.
+        losses = cross_entropy(
+            block.flatten(0, 1).double(), targets.reshape(-1), reduction="none"
+        ).view_as(targets)
+        totals += losses.sum(1)
+    return torch.stack((totals, (labels != -100).sum(1)), dim=1)
 
 
 def pooled_loss(prediction):

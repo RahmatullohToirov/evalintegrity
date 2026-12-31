@@ -15,6 +15,8 @@ For changes to the lm-eval adapter, test with invented records before running th
 
 For changes to the Trainer hooks, run the [two-version token loss example](docs/trainer.md#reproduce-in-a-clean-environment). Keep model initialization and inputs local. A change in upstream averaging should be investigated before updating expected rankings.
 
+Run the [next-token checks](docs/causal-lm.md#reproduce-the-checks) on one and two CPU workers. Compare both label masks to the same prediction targets. The optional pretrained case uses a cached checkpoint.
+
 For changes to distributed loss aggregation, run the [one-worker and two-worker replay](study/trainer.md#reproduce). Compare the local forward calls, post-gather rows and scalar loss separately.
 
 The core library uses only the standard library. The optional [distributed replay](study/README.md#reproduce) uses PyTorch and Accelerate. If changing the counting rule, compare against direct enumeration on small samples. Include ties and cases where the batch exceeds the dataset. If an output changes, explain the difference before regenerating any study tables.

@@ -32,6 +32,7 @@ cd evalintegrity
 | What you have | Where to start |
 |---|---|
 | GitHub Actions workflow | [Check gathered rows and reported means in one step](docs/action.md) |
+| Next-token loss | [Check GPT-2 and Llama losses against the tokens each model actually predicts](docs/causal-lm.md) |
 | Distributed Trainer loss | [Check which saved checkpoint Trainer restores when all prediction IDs are correct](study/trainer.md#which-checkpoint-does-trainer-restore) |
 | Hugging Face Trainer logs | [Compare validation loss with the per-token reference on two Transformers versions](docs/trainer.md) |
 | Masked action losses | [Compare two policies at the same global batch size on one and two workers](study/masked_actions.md) |
