@@ -1,7 +1,7 @@
 # EvalIntegrity
 
 [![Tests](https://github.com/RahmatullohToirov/evalintegrity/actions/workflows/checks.yml/badge.svg)](https://github.com/RahmatullohToirov/evalintegrity/actions/workflows/checks.yml)
-[PyPI](https://pypi.org/project/evalintegrity-audit/) · [GitHub Action](docs/action.md) · [Integrations](docs/integrations.md) · [MMLU-ProX](study/mmlu_prox/README.md) · [Agent study](study/README.md) · [Python API](#use-it-in-python) · [Contributing](CONTRIBUTING.md)
+[PyPI](https://pypi.org/project/evalintegrity-audit/) · [GitHub Action](docs/action.md) · [Integrations](docs/integrations.md) · [Length sorting](study/length_sorting/README.md) · [MMLU-ProX](study/mmlu_prox/README.md) · [Agent study](study/README.md) · [Python API](#use-it-in-python) · [Contributing](CONTRIBUTING.md)
 
 **Would the same model win if each test case counted exactly once?**
 
@@ -43,6 +43,16 @@ cd evalintegrity
 | Accelerate with a subset sampler | [See how a fix restored 717 questions and the original winner](study/mmlu_prox/README.md#when-the-sampler-selects-a-subset) |
 | Distributed scores | [Compare raw and corrected gathers on two CPU workers](study/mmlu_prox/README.md#two-cpu-workers) |
 | CSV, TSV or JSONL exports | [Fail a CI job if the gathered rows differ](#check-your-results) |
+
+## Does sorting by length change the winning temperature?
+
+Across 1,000 shuffles of 5,000 BANKING77 requests, sorting by length reversed two pairs of GPT-2 settings in 972 draws and three pairs in 28. **The same setting won all 1,000 times** (β = 1.050). Starting in file order gave four reversals. Both scoring passes agreed on every pair.
+
+~~~sh
+python -S -m study.length_sorting
+~~~
+
+[Reproduce the comparison offline](study/length_sorting/README.md) · [Inspect all 1,000 draws](study/length_sorting/draws.csv)
 
 ## What happens when every subject gets one vote?
 
